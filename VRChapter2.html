@@ -1,0 +1,646 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>VRのためのヒトと感覚：インタラクティブ学習資料</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+JP:wght@300;400;500;700&display=swap" rel="stylesheet">
+    <style>
+        body { font-family: 'Noto Sans JP', sans-serif; }
+        .chart-container {
+            position: relative;
+            width: 100%;
+            max-width: 600px;
+            margin-left: auto;
+            margin-right: auto;
+            height: 300px;
+            max-height: 400px;
+        }
+        @media (min-width: 768px) {
+            .chart-container { height: 350px; }
+        }
+        .tab-active {
+            border-bottom: 3px solid #0EA5E9; /* sky-500 */
+            color: #0EA5E9;
+            font-weight: 700;
+        }
+        .tab-inactive {
+            color: #64748B; /* slate-500 */
+            border-bottom: 3px solid transparent;
+        }
+        .tab-inactive:hover {
+            color: #334155;
+            border-bottom: 3px solid #CBD5E1;
+        }
+        .brain-region {
+            transition: all 0.3s ease;
+            cursor: pointer;
+        }
+        .brain-region:hover {
+            transform: scale(1.02);
+            filter: brightness(1.1);
+        }
+        .fade-in {
+            animation: fadeIn 0.5s ease-in-out;
+        }
+        @keyframes fadeIn {
+            from { opacity: 0; transform: translateY(10px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+    </style>
+    <!-- Chosen Palette: "Academic Future" - Warm neutral background (Stone-50) with professional Blue/Cyan accents for technology context, and distinct colors (Amber, Rose, Violet) for different sensory modalities to aid categorization. -->
+    <!-- Application Structure Plan: Dashboard metaphor ("The Sensory Cockpit"). 
+         1. Header: Context setting (University 1st year level).
+         2. Navigation: Tab-based system separating the report into 5 logical modules: Overview, Vision, Audio, Body/Vestibular, and Integration/Brain. This breaks dense information into digestible chunks.
+         3. Dynamic Content Area:
+            - Overview: Learning goals.
+            - Brain: Interactive functional map (Click to learn).
+            - Vision: Comparative charts (Cones/Rods) and pathway diagrams.
+            - Audio: Spatial audio visualization concepts.
+            - Body: Interactive "Sensory Conflict" simulator for VR sickness (Active learning).
+            - Integration: Interactive list of illusions (McGurk, etc.).
+         4. Footer: Reference to source.
+         This structure encourages non-linear exploration while maintaining a logical flow from "Input" (Senses) to "Processing" (Brain). -->
+    <!-- Visualization & Content Choices:
+         - Vision (Cones/Rods): Bar Chart (Chart.js) to clearly contrast the quantitative properties (number, sensitivity) of photoreceptors. Goal: Compare.
+         - Brain Function: CSS Grid Layout acting as an interactive map. Goal: Inform/Organize.
+         - VR Sickness: Custom JavaScript Logic + UI Sliders. Users adjust "Visual Motion" vs "Physical Motion" to see a "Nausea Gauge" increase. Goal: Change/Understand Relationship (Sensory Conflict Theory).
+         - Memory: Stacked visual blocks to show hierarchy. Goal: Organize.
+         - NO SVG/Mermaid used. All visuals are HTML/CSS or Chart.js Canvas. -->
+    <!-- CONFIRMATION: NO SVG graphics used. NO Mermaid JS used. -->
+</head>
+<body class="bg-stone-50 text-slate-800 min-h-screen flex flex-col">
+
+    <!-- Header -->
+    <header class="bg-white shadow-sm border-b border-stone-200 sticky top-0 z-50">
+        <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 h-16 flex items-center justify-between">
+            <div class="flex items-center gap-3">
+                <div class="w-8 h-8 bg-sky-600 rounded flex items-center justify-center text-white font-bold text-lg">VR</div>
+                <h1 class="text-xl font-bold text-slate-800 tracking-tight">ヒトと感覚：VR設計の基礎</h1>
+            </div>
+            <div class="text-sm text-slate-500 hidden md:block">出典：バーチャルリアリティ学 第2章</div>
+        </div>
+    </header>
+
+    <!-- Main Navigation -->
+    <nav class="bg-white border-b border-stone-200">
+        <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+            <div class="flex space-x-8 overflow-x-auto" id="nav-container">
+                <!-- Navigation buttons injected by JS -->
+            </div>
+        </div>
+    </nav>
+
+    <!-- Main Content Area -->
+    <main class="flex-grow max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8 w-full">
+        <div id="content-area" class="fade-in">
+            <!-- Content injected by JS -->
+        </div>
+    </main>
+
+    <!-- Footer -->
+    <footer class="bg-stone-100 border-t border-stone-200 mt-auto py-6">
+        <div class="max-w-7xl mx-auto px-4 text-center text-slate-500 text-sm">
+            <p>この教材は「バーチャルリアリティ学」第2章「ヒトと感覚」の内容に基づき作成されました。</p>
+            <p class="mt-1">視覚・聴覚・体性感覚・前庭感覚・化学感覚・マルチモーダル統合</p>
+        </div>
+    </footer>
+
+    <!-- JavaScript Logic -->
+    <script>
+        // --- State Management ---
+        const state = {
+            currentTab: 'overview',
+            sickness: {
+                visual: 0,
+                vestibular: 0,
+                conflict: 0
+            }
+        };
+
+        // --- Content Data ---
+        const contentData = {
+            overview: {
+                title: "はじめに：感覚から認知へ",
+                intro: "VR（バーチャルリアリティ）システムを設計・評価するためには、私たち人間がどのように外界の情報を「感じ」、それを脳でどう「処理」しているかを知る必要があります。このセクションでは、本教材の全体像と学習目標を確認します。",
+                sections: [
+                    {
+                        type: 'hero',
+                        html: `
+                        <div class="grid md:grid-cols-2 gap-8 items-center bg-white p-8 rounded-2xl shadow-sm border border-stone-100">
+                            <div>
+                                <h2 class="text-2xl font-bold text-slate-800 mb-4">なぜVRで「生理学・心理学」を学ぶのか？</h2>
+                                <p class="text-slate-600 leading-relaxed mb-4">
+                                    VRは、人間の感覚器官（目、耳、皮膚など）に対して人工的な刺激を与え、現実のような体験を作り出す技術です。
+                                    したがって、<span class="font-bold text-sky-600">「人間の感覚の仕組み」</span>や<span class="font-bold text-sky-600">「限界」</span>を知らなければ、効果的なVR体験を作ることはできません。
+                                </p>
+                                <ul class="space-y-2 text-slate-600">
+                                    <li class="flex items-start"><span class="mr-2 text-green-500">✔</span>感覚情報の受容から脳での認知へのプロセスを理解する</li>
+                                    <li class="flex items-start"><span class="mr-2 text-green-500">✔</span>各感覚（視覚、聴覚、前庭感覚など）の特性を知る</li>
+                                    <li class="flex items-start"><span class="mr-2 text-green-500">✔</span>感覚間の相互作用（クロスモーダル）を学ぶ</li>
+                                </ul>
+                            </div>
+                            <div class="bg-sky-50 p-6 rounded-xl border border-sky-100">
+                                <h3 class="font-bold text-sky-800 mb-3 text-center">学習のロードマップ</h3>
+                                <div class="space-y-3">
+                                    <div class="bg-white p-3 rounded shadow-sm flex items-center"><span class="w-8 h-8 rounded-full bg-blue-100 text-blue-600 flex items-center justify-center mr-3 text-sm font-bold">1</span> <div><div class="font-bold text-sm">脳・神経系</div><div class="text-xs text-slate-500">情報処理の中枢</div></div></div>
+                                    <div class="bg-white p-3 rounded shadow-sm flex items-center"><span class="w-8 h-8 rounded-full bg-amber-100 text-amber-600 flex items-center justify-center mr-3 text-sm font-bold">2</span> <div><div class="font-bold text-sm">視覚・聴覚</div><div class="text-xs text-slate-500">主要な情報入力</div></div></div>
+                                    <div class="bg-white p-3 rounded shadow-sm flex items-center"><span class="w-8 h-8 rounded-full bg-rose-100 text-rose-600 flex items-center justify-center mr-3 text-sm font-bold">3</span> <div><div class="font-bold text-sm">体性・前庭感覚</div><div class="text-xs text-slate-500">身体性とVR酔い</div></div></div>
+                                    <div class="bg-white p-3 rounded shadow-sm flex items-center"><span class="w-8 h-8 rounded-full bg-purple-100 text-purple-600 flex items-center justify-center mr-3 text-sm font-bold">4</span> <div><div class="font-bold text-sm">マルチモーダル</div><div class="text-xs text-slate-500">感覚の統合と錯覚</div></div></div>
+                                </div>
+                            </div>
+                        </div>
+                        `
+                    }
+                ]
+            },
+            brain: {
+                title: "脳神経系と感覚・運動",
+                intro: "感覚器官から入った情報は、脳の特定の場所へ送られ処理されます。また、感覚は受動的な入力だけでなく、運動と密接なループ構造を持っています。ここでは脳の「機能局在」についてインタラクティブに学びます。",
+                sections: [
+                    {
+                        type: 'interactive_brain',
+                        title: "脳の機能局在マップ",
+                        desc: "下の各脳領域（ブロック）をクリックして、その役割とVRにおける重要性を確認しましょう。",
+                        data: [
+                            { id: 'frontal', name: '前頭葉 (Frontal Lobe)', color: 'bg-rose-500', text: '運動野を含み、運動指令の出力と計画を担当します。意思決定や情動制御にも関与します。' },
+                            { id: 'parietal', name: '頭頂葉 (Parietal Lobe)', color: 'bg-amber-500', text: '体性感覚野を含みます。空間知覚や、視覚・聴覚・体性感覚の統合（マルチモーダル処理）を行う重要な領域です。' },
+                            { id: 'occipital', name: '後頭葉 (Occipital Lobe)', color: 'bg-blue-500', text: '視覚野が存在します。目から入った視覚情報はまずここに送られ、形、色、動きなどが処理されます。' },
+                            { id: 'temporal', name: '側頭葉 (Temporal Lobe)', color: 'bg-emerald-500', text: '聴覚野を含みます。聴覚情報の処理や、言語理解、記憶（海馬が近い）、物体認識（「何」経路の終点）に関わります。' }
+                        ]
+                    },
+                    {
+                        type: 'text_block',
+                        title: "感覚と運動のループ",
+                        html: `
+                        <div class="bg-white p-6 rounded-xl border border-stone-200 mt-6">
+                            <h3 class="font-bold text-lg mb-2">能動的な知覚</h3>
+                            <p class="text-slate-600">
+                                感覚は単なる入力ではありません。例えば、物を見るために眼球を動かす、手触りを確かめるために指を動かすなど、
+                                <span class="font-bold text-slate-800">感覚入力と運動出力は密接に連携（ループ）</span>しています。
+                                VRシステムでも、ユーザーの動作（ヘッドトラッキングなど）に対して即座に映像（感覚入力）を返すインタラクションが不可欠です。
+                            </p>
+                        </div>
+                        `
+                    }
+                ]
+            },
+            vision_audio: {
+                title: "視覚と聴覚",
+                intro: "VRにおいて最も多くの情報量を占めるのが視覚、次いで聴覚です。ここでは、目の網膜における受容の仕組みと、耳による空間知覚（音がどこから聞こえるか）のメカニズムを比較・可視化します。",
+                sections: [
+                    {
+                        type: 'chart',
+                        chartId: 'visionChart',
+                        title: "視覚受容器：錐体(Cone)と桿体(Rod)の比較",
+                        desc: "網膜には2種類の視細胞があります。VRディスプレイの輝度設計や視野角設計において、これらの特性理解は重要です。",
+                        height: '300px'
+                    },
+                    {
+                        type: 'columns',
+                        html: `
+                        <div class="grid md:grid-cols-2 gap-6 mt-6">
+                            <div class="bg-white p-5 rounded-lg border border-stone-200 shadow-sm">
+                                <h4 class="font-bold text-blue-600 mb-2 border-b border-blue-100 pb-2">視覚情報処理の経路</h4>
+                                <div class="space-y-3 text-sm">
+                                    <div class="p-2 bg-stone-50 rounded">
+                                        <span class="font-bold block">腹側路 (Ventral Pathway)</span>
+                                        <span class="text-slate-600">「何 (What)」を処理。形、色、物体認識。側頭連合野へ。</span>
+                                    </div>
+                                    <div class="p-2 bg-stone-50 rounded">
+                                        <span class="font-bold block">背側路 (Dorsal Pathway)</span>
+                                        <span class="text-slate-600">「どこ (Where)/どのように (How)」を処理。位置、運動。頭頂連合野へ。</span>
+                                    </div>
+                                </div>
+                            </div>
+                            <div class="bg-white p-5 rounded-lg border border-stone-200 shadow-sm">
+                                <h4 class="font-bold text-purple-600 mb-2 border-b border-purple-100 pb-2">聴覚の空間知覚（音源定位）</h4>
+                                <ul class="list-disc list-inside text-sm text-slate-600 space-y-2">
+                                    <li><span class="font-bold text-slate-800">ITD (両耳間時間差):</span> 低周波で有効。左右の耳への到達時間のズレ。</li>
+                                    <li><span class="font-bold text-slate-800">ILD (両耳間レベル差):</span> 高周波で有効。頭による音の遮蔽（音圧差）。</li>
+                                    <li><span class="font-bold text-slate-800">HRTF (頭部伝達関数):</span> 耳介や頭部の形状による音の変化。上下前後や「頭の外」での定位に不可欠。</li>
+                                </ul>
+                            </div>
+                        </div>
+                        `
+                    }
+                ]
+            },
+            body_sense: {
+                title: "体性感覚・前庭感覚とVR酔い",
+                intro: "身体の位置や運動を感じる感覚（体性感覚・前庭感覚）は、VRにおける「没入感」と「酔い（動揺病）」の両方に深く関わっています。ここでは感覚矛盾説に基づくシミュレーションを行います。",
+                sections: [
+                    {
+                        type: 'simulator',
+                        title: "VR酔いシミュレーター（感覚矛盾説）",
+                        desc: "動揺病（Motion Sickness）は、視覚情報と前庭感覚（または体性感覚）の間に矛盾が生じると発生すると言われています。スライダーを動かして矛盾を作り出してみましょう。",
+                    },
+                    {
+                        type: 'grid_info',
+                        html: `
+                        <div class="grid grid-cols-1 md:grid-cols-3 gap-4 mt-8">
+                            <div class="bg-white p-4 rounded border-l-4 border-rose-400 shadow-sm">
+                                <h4 class="font-bold text-sm mb-1">皮膚感覚</h4>
+                                <p class="text-xs text-slate-600">マイスナー小体などの機械受容器（触圧）、温度受容器、侵害受容器（痛覚）で構成。</p>
+                            </div>
+                            <div class="bg-white p-4 rounded border-l-4 border-rose-400 shadow-sm">
+                                <h4 class="font-bold text-sm mb-1">深部感覚（固有感覚）</h4>
+                                <p class="text-xs text-slate-600">筋紡錘や腱器官により、目を閉じていても手足の位置や運動、重量感がわかる。</p>
+                            </div>
+                            <div class="bg-white p-4 rounded border-l-4 border-rose-400 shadow-sm">
+                                <h4 class="font-bold text-sm mb-1">前庭感覚</h4>
+                                <p class="text-xs text-slate-600">半規管（回転）、耳石器（直線加速度・重力）により頭部の運動を検知。</p>
+                            </div>
+                        </div>
+                        `
+                    }
+                ]
+            },
+            multimodal: {
+                title: "マルチモーダルと認知",
+                intro: "私たちの脳は、複数の感覚を統合して一つの現実を作り上げています。また、記憶やアフォーダンスといった認知的な側面もVR体験の質を左右します。",
+                sections: [
+                    {
+                        type: 'interactive_list',
+                        title: "クロスモーダル現象（感覚間相互作用）",
+                        desc: "ある感覚が別の感覚に影響を与える現象です。クリックして詳細を確認しましょう。",
+                        items: [
+                            { title: "腹話術効果", content: "視覚的な位置に音源の定位が引き寄せられる現象。口が動いている人形から声が聞こえるように感じる。" },
+                            { title: "マガーク効果", content: "視覚（口の動き）と聴覚（音声）が矛盾するとき、別の音が聞こえる現象（例：映像'ga' + 音'ba' = 'da'に聞こえる）。" },
+                            { title: "シュード・ハプティクス", content: "擬似力覚。視覚的なカーソルの動き（遅れや変形）を操作することで、実際にはない「重さ」や「抵抗感」を錯覚させる。" },
+                            { title: "ベクション (Vection)", content: "自己運動錯覚。視野の広範囲が動くと、自分自身が動いているように感じる（例：停車中の電車で隣の電車が動くと自分が動いたと感じる）。" }
+                        ]
+                    },
+                    {
+                        type: 'chart',
+                        chartId: 'memoryChart',
+                        title: "記憶のモデル",
+                        desc: "情報の保持時間と容量による分類。",
+                        height: '250px'
+                    },
+                    {
+                        type: 'text_block',
+                        title: "アフォーダンス (Affordance)",
+                        html: `
+                        <div class="bg-green-50 p-4 rounded-lg border border-green-200 mt-4 text-sm">
+                            <span class="font-bold text-green-800">定義：</span> 環境が動物に提供する「意味」や「価値」。<br>
+                            <span class="font-bold text-green-800">例：</span> 椅子は「座れる」というアフォーダンスを持つ。取っ手は「掴める」アフォーダンスを持つ。<br>
+                            <span class="font-bold text-green-800">VRでの応用：</span> ユーザーが説明書を読まなくても「どう操作すればいいか」直感的にわかるデザインに不可欠。
+                        </div>
+                        `
+                    }
+                ]
+            }
+        };
+
+        // --- View Logic ---
+        function renderNav() {
+            const navContainer = document.getElementById('nav-container');
+            navContainer.innerHTML = '';
+            
+            const tabs = [
+                { id: 'overview', label: '1. 概要' },
+                { id: 'brain', label: '2. 脳神経系' },
+                { id: 'vision_audio', label: '3. 視覚・聴覚' },
+                { id: 'body_sense', label: '4. 体性・前庭' },
+                { id: 'multimodal', label: '5. 統合・認知' }
+            ];
+
+            tabs.forEach(tab => {
+                const btn = document.createElement('button');
+                btn.className = `whitespace-nowrap py-4 px-1 border-b-2 font-medium text-sm transition-colors duration-200 ${state.currentTab === tab.id ? 'tab-active' : 'tab-inactive'}`;
+                btn.innerText = tab.label;
+                btn.onclick = () => switchTab(tab.id);
+                navContainer.appendChild(btn);
+            });
+        }
+
+        function switchTab(tabId) {
+            state.currentTab = tabId;
+            renderNav();
+            renderContent();
+        }
+
+        function renderContent() {
+            const container = document.getElementById('content-area');
+            const data = contentData[state.currentTab];
+            
+            // Clear current content with fade effect
+            container.classList.remove('fade-in');
+            void container.offsetWidth; // trigger reflow
+            container.classList.add('fade-in');
+            container.innerHTML = '';
+
+            // Header Section
+            const headerDiv = document.createElement('div');
+            headerDiv.className = "mb-8";
+            headerDiv.innerHTML = `
+                <h2 class="text-3xl font-bold text-slate-800 mb-2">${data.title}</h2>
+                <p class="text-lg text-slate-600 border-l-4 border-sky-400 pl-4 py-1 bg-stone-100 rounded-r">${data.intro}</p>
+            `;
+            container.appendChild(headerDiv);
+
+            // Render Sections
+            data.sections.forEach(section => {
+                const sectionDiv = document.createElement('div');
+                sectionDiv.className = "mb-10";
+
+                if (section.type === 'hero' || section.type === 'columns' || section.type === 'text_block' || section.type === 'grid_info') {
+                    if (section.title) {
+                        sectionDiv.innerHTML += `<h3 class="text-xl font-bold text-slate-700 mb-3 flex items-center"><span class="w-2 h-6 bg-slate-400 mr-2 rounded"></span>${section.title}</h3>`;
+                    }
+                    if(section.desc) {
+                         sectionDiv.innerHTML += `<p class="mb-4 text-slate-600 text-sm">${section.desc}</p>`;
+                    }
+                    sectionDiv.innerHTML += section.html || '';
+                } 
+                else if (section.type === 'interactive_brain') {
+                    sectionDiv.innerHTML = renderBrainInteractive(section);
+                }
+                else if (section.type === 'chart') {
+                    sectionDiv.innerHTML = `
+                        <h3 class="text-xl font-bold text-slate-700 mb-2 flex items-center"><span class="w-2 h-6 bg-amber-400 mr-2 rounded"></span>${section.title}</h3>
+                        <p class="mb-4 text-slate-600 text-sm">${section.desc}</p>
+                        <div class="chart-container">
+                            <canvas id="${section.chartId}"></canvas>
+                        </div>
+                    `;
+                    // Chart rendering happens after DOM insertion
+                    setTimeout(() => {
+                        if (section.chartId === 'visionChart') renderVisionChart();
+                        if (section.chartId === 'memoryChart') renderMemoryChart();
+                    }, 0);
+                }
+                else if (section.type === 'simulator') {
+                    sectionDiv.innerHTML = renderSimulator(section);
+                    // Attach event listeners after render
+                    setTimeout(() => initSimulator(), 0);
+                }
+                else if (section.type === 'interactive_list') {
+                    sectionDiv.innerHTML = renderInteractiveList(section);
+                }
+
+                container.appendChild(sectionDiv);
+            });
+            
+            // Re-attach listeners for brain map if exists
+            if (data.sections.find(s => s.type === 'interactive_brain')) {
+                attachBrainListeners();
+            }
+        }
+
+        // --- Render Helpers ---
+
+        function renderBrainInteractive(section) {
+            let blocks = '';
+            section.data.forEach(region => {
+                blocks += `
+                    <div class="brain-region p-6 rounded-xl shadow text-white font-bold flex items-center justify-center text-center h-32 ${region.color}"
+                         data-id="${region.id}" data-text="${region.text}" data-name="${region.name}">
+                        ${region.name.split('(')[0]}
+                    </div>
+                `;
+            });
+
+            return `
+                <h3 class="text-xl font-bold text-slate-700 mb-3 flex items-center"><span class="w-2 h-6 bg-sky-400 mr-2 rounded"></span>${section.title}</h3>
+                <p class="mb-4 text-slate-600 text-sm">${section.desc}</p>
+                <div class="grid grid-cols-2 gap-4 max-w-2xl mx-auto mb-6">
+                    ${blocks}
+                </div>
+                <div id="brain-info-box" class="bg-slate-800 text-white p-6 rounded-xl min-h-[100px] flex items-center justify-center transition-all">
+                    <p class="text-center text-slate-300">上の領域をクリックして詳細を表示</p>
+                </div>
+            `;
+        }
+
+        function attachBrainListeners() {
+            document.querySelectorAll('.brain-region').forEach(el => {
+                el.addEventListener('click', (e) => {
+                    const text = el.dataset.text;
+                    const name = el.dataset.name;
+                    const infoBox = document.getElementById('brain-info-box');
+                    infoBox.innerHTML = `
+                        <div>
+                            <h4 class="font-bold text-lg text-sky-300 mb-1">${name}</h4>
+                            <p>${text}</p>
+                        </div>
+                    `;
+                });
+            });
+        }
+
+        function renderSimulator(section) {
+            return `
+                <h3 class="text-xl font-bold text-slate-700 mb-3 flex items-center"><span class="w-2 h-6 bg-rose-400 mr-2 rounded"></span>${section.title}</h3>
+                <p class="mb-4 text-slate-600 text-sm">${section.desc}</p>
+                
+                <div class="bg-white p-6 rounded-xl border border-stone-200 shadow-sm max-w-3xl mx-auto">
+                    <div class="grid md:grid-cols-2 gap-8">
+                        <div class="space-y-6">
+                            <div>
+                                <label class="block text-sm font-bold text-slate-700 mb-2">視覚情報の動き (Visual Flow)</label>
+                                <input type="range" id="sim-visual" min="0" max="100" value="0" class="w-full h-2 bg-stone-200 rounded-lg appearance-none cursor-pointer">
+                                <div class="flex justify-between text-xs text-slate-500 mt-1"><span>静止</span><span>高速移動</span></div>
+                            </div>
+                            <div>
+                                <label class="block text-sm font-bold text-slate-700 mb-2">前庭感覚の入力 (Physical Motion)</label>
+                                <input type="range" id="sim-vestibular" min="0" max="100" value="0" class="w-full h-2 bg-stone-200 rounded-lg appearance-none cursor-pointer">
+                                <div class="flex justify-between text-xs text-slate-500 mt-1"><span>静止</span><span>激しい動き</span></div>
+                            </div>
+                        </div>
+                        <div class="flex flex-col items-center justify-center bg-stone-50 rounded-lg p-4">
+                            <div class="text-sm font-bold text-slate-500 mb-4">感覚矛盾レベル (Conflict)</div>
+                            <div class="w-full h-6 bg-stone-200 rounded-full overflow-hidden relative">
+                                <div id="sim-bar" class="h-full bg-green-500 transition-all duration-300 w-0"></div>
+                            </div>
+                            <div id="sim-status" class="mt-4 text-2xl font-bold text-green-600">正常</div>
+                            <p class="text-xs text-center mt-2 text-slate-400" id="sim-desc">視覚と身体感覚が一致しています。</p>
+                        </div>
+                    </div>
+                </div>
+            `;
+        }
+
+        function initSimulator() {
+            const vSlider = document.getElementById('sim-visual');
+            const pSlider = document.getElementById('sim-vestibular');
+            
+            function update() {
+                const v = parseInt(vSlider.value);
+                const p = parseInt(pSlider.value);
+                const diff = Math.abs(v - p);
+                
+                const bar = document.getElementById('sim-bar');
+                const status = document.getElementById('sim-status');
+                const desc = document.getElementById('sim-desc');
+
+                bar.style.width = diff + '%';
+
+                if (diff < 20) {
+                    bar.className = 'h-full bg-green-500 transition-all duration-300';
+                    status.innerText = "快適";
+                    status.className = "mt-4 text-2xl font-bold text-green-600";
+                    desc.innerText = "感覚入力が一致しています。";
+                } else if (diff < 60) {
+                    bar.className = 'h-full bg-yellow-400 transition-all duration-300';
+                    status.innerText = "注意";
+                    status.className = "mt-4 text-2xl font-bold text-yellow-500";
+                    desc.innerText = "感覚のズレが生じています。長時間続くと酔う可能性があります。";
+                } else {
+                    bar.className = 'h-full bg-red-500 transition-all duration-300';
+                    status.innerText = "危険 (VR酔い)";
+                    status.className = "mt-4 text-2xl font-bold text-red-600";
+                    desc.innerText = "強い感覚矛盾！脳が混乱し、動揺病（吐き気など）が発生します。";
+                }
+            }
+
+            vSlider.addEventListener('input', update);
+            pSlider.addEventListener('input', update);
+        }
+
+        function renderInteractiveList(section) {
+            let html = `
+                <h3 class="text-xl font-bold text-slate-700 mb-3 flex items-center"><span class="w-2 h-6 bg-purple-400 mr-2 rounded"></span>${section.title}</h3>
+                <p class="mb-4 text-slate-600 text-sm">${section.desc}</p>
+                <div class="space-y-3">
+            `;
+            
+            section.items.forEach((item, index) => {
+                html += `
+                    <details class="group bg-white rounded-lg border border-stone-200 overflow-hidden shadow-sm">
+                        <summary class="flex justify-between items-center font-bold p-4 cursor-pointer hover:bg-stone-50 select-none text-slate-700">
+                            ${item.title}
+                            <span class="text-sky-500 group-open:rotate-180 transition-transform">▼</span>
+                        </summary>
+                        <div class="p-4 pt-0 text-slate-600 text-sm bg-stone-50 border-t border-stone-100">
+                            ${item.content}
+                        </div>
+                    </details>
+                `;
+            });
+            html += '</div>';
+            return html;
+        }
+
+        // --- Chart Configurations ---
+
+        function renderVisionChart() {
+            const ctx = document.getElementById('visionChart').getContext('2d');
+            new Chart(ctx, {
+                type: 'bar',
+                data: {
+                    labels: ['錐体 (Cone)', '桿体 (Rod)'],
+                    datasets: [
+                        {
+                            label: '数 (万個) ※概算',
+                            data: [600, 12000],
+                            backgroundColor: 'rgba(14, 165, 233, 0.6)',
+                            borderColor: 'rgba(14, 165, 233, 1)',
+                            borderWidth: 1,
+                            yAxisID: 'y'
+                        },
+                        {
+                            label: '感度 (暗所)',
+                            data: [1, 100], // Concept value
+                            backgroundColor: 'rgba(99, 102, 241, 0.6)',
+                            borderColor: 'rgba(99, 102, 241, 1)',
+                            borderWidth: 1,
+                            yAxisID: 'y1'
+                        }
+                    ]
+                },
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: false,
+                    scales: {
+                        y: {
+                            type: 'linear',
+                            display: true,
+                            position: 'left',
+                            title: { display: true, text: '細胞数 (万)' }
+                        },
+                        y1: {
+                            type: 'linear',
+                            display: true,
+                            position: 'right',
+                            grid: { drawOnChartArea: false },
+                            title: { display: true, text: '相対感度 (概念値)' }
+                        }
+                    },
+                    plugins: {
+                        tooltip: {
+                            callbacks: {
+                                afterBody: function(context) {
+                                    if (context[0].label.includes('錐体')) {
+                                        return '\n特徴: 色（RGB）、明所視、中心窩に集中\n視力: 高い';
+                                    } else {
+                                        return '\n特徴: 明暗のみ、暗所視、周辺視野に分布\n視力: 低い';
+                                    }
+                                }
+                            }
+                        }
+                    }
+                }
+            });
+        }
+
+        function renderMemoryChart() {
+            const ctx = document.getElementById('memoryChart').getContext('2d');
+            new Chart(ctx, {
+                type: 'bar',
+                data: {
+                    labels: ['感覚記憶', '短期記憶(作動記憶)', '長期記憶'],
+                    datasets: [{
+                        label: '保持時間',
+                        data: [0.5, 20, 100], // Conceptual scale
+                        backgroundColor: [
+                            'rgba(251, 146, 60, 0.6)',
+                            'rgba(244, 63, 94, 0.6)',
+                            'rgba(168, 85, 247, 0.6)'
+                        ],
+                        borderColor: [
+                            'rgba(251, 146, 60, 1)',
+                            'rgba(244, 63, 94, 1)',
+                            'rgba(168, 85, 247, 1)'
+                        ],
+                        borderWidth: 1
+                    }]
+                },
+                options: {
+                    indexAxis: 'y',
+                    responsive: true,
+                    maintainAspectRatio: false,
+                    scales: {
+                        x: { display: false }
+                    },
+                    plugins: {
+                        legend: { display: false },
+                        tooltip: {
+                            callbacks: {
+                                label: function(context) {
+                                    const labels = [
+                                        '数ミリ秒〜数秒。膨大な入力。',
+                                        '数十秒。マジックナンバー 7±2 (容量制限あり)。',
+                                        '半永久的。意味記憶、エピソード記憶、手続き記憶。'
+                                    ];
+                                    return labels[context.dataIndex];
+                                }
+                            }
+                        }
+                    }
+                }
+            });
+        }
+
+        // --- Initialization ---
+        window.onload = function() {
+            renderNav();
+            renderContent();
+        };
+
+    </script>
+</body>
+</html>
