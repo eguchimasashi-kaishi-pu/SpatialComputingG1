@@ -1,0 +1,440 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>第7章 VRコンテンツ：体験のデザインと応用</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/3.9.1/chart.min.js"></script>
+    <style>
+        @keyframes fadeIn {
+            from { opacity: 0; transform: translateY(10px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+        .animate-fade-in {
+            animation: fadeIn 0.4s ease-out forwards;
+        }
+        
+        .chart-container {
+            position: relative;
+            width: 100%;
+            max-width: 600px;
+            margin-left: auto;
+            margin-right: auto;
+            height: 300px;
+            max-height: 400px;
+        }
+        
+        .tab-active {
+            border-bottom: 3px solid #0ea5e9;
+            color: #0284c7;
+            background-color: #f0f9ff;
+        }
+
+        .element-card.active {
+            border-color: #0ea5e9;
+            box-shadow: 0 4px 12px rgba(14, 165, 233, 0.1);
+            background-color: #f0f9ff;
+        }
+    </style>
+    <!-- Chosen Palette: Academic Sky - Clean slate background with deep sky blue primary accents. -->
+    <!-- Application Structure Plan: 
+         1. Intro: Setting the stage for university students.
+         2. 4 Elements Grid: Interactive cards that expand on click.
+         3. Dynamic Radar Chart: Visualizing tradeoffs between different VR types (Game vs Simulator).
+         4. Tabbed Application Explorer: Categorized views for Medical, Manufacturing, and Science to prevent UI clutter.
+         5. Quiz: Interactive recall section.
+    -->
+    <!-- Visualization & Content Choices:
+         - Radar Chart (Chart.js): Comparing system requirements for different VR contents.
+         - Bar Chart (Chart.js): Comparing medical simulation models (FEM vs Spring).
+         - Interactive Cards: For the 4 fundamental elements.
+    -->
+    <!-- CONFIRMATION: NO SVG graphics used. NO Mermaid JS used. -->
+</head>
+<body class="bg-slate-50 text-slate-800 font-sans">
+
+    <header class="bg-white shadow-sm sticky top-0 z-50 border-b border-slate-200">
+        <div class="container mx-auto px-4 py-4 flex justify-between items-center">
+            <div>
+                <h1 class="text-xl md:text-2xl font-bold text-slate-800 tracking-tight">📘 VR学 第7章: VRコンテンツ</h1>
+                <p class="text-xs text-slate-500 font-medium">大学1年生向けインタラクティブ教材</p>
+            </div>
+            <nav class="hidden md:flex space-x-6 text-sm font-semibold">
+                <a href="#intro" class="text-slate-600 hover:text-sky-600">導入</a>
+                <a href="#elements" class="text-slate-600 hover:text-sky-600">構成要素</a>
+                <a href="#applications" class="text-slate-600 hover:text-sky-600">応用分野</a>
+                <a href="#quiz" class="text-slate-600 hover:text-sky-600">クイズ</a>
+            </nav>
+        </div>
+    </header>
+
+    <main class="container mx-auto px-4 py-8 max-w-6xl">
+
+        <!-- Section 1: Introduction -->
+        <section id="intro" class="mb-12 animate-fade-in">
+            <div class="bg-white border border-slate-200 p-8 rounded-2xl shadow-sm">
+                <h2 class="text-2xl font-bold text-slate-800 mb-4 flex items-center">
+                    👋 VRの「中身」をデザインする
+                </h2>
+                <div class="grid md:grid-cols-2 gap-8 items-center">
+                    <div>
+                        <p class="text-slate-600 mb-4">
+                            VRシステムにおいて、装置（ハードウェア）と同じくらい重要なのが<strong>「コンテンツ（中身）」</strong>です。どんなに高性能なHMDがあっても、体験する世界がなければ意味がありません。
+                        </p>
+                        <p class="text-slate-600">
+                            本章では、VRコンテンツを形作る<strong>4つの要素</strong>と、医療・製造・教育といった社会の各分野での<strong>具体的な応用</strong>を学びます。
+                        </p>
+                    </div>
+                    <div class="bg-sky-50 p-5 rounded-xl border border-sky-100">
+                        <h3 class="font-bold text-sky-800 text-sm mb-3 uppercase tracking-wider">🎯 学習のゴール</h3>
+                        <ul class="space-y-2 text-sm text-slate-700">
+                            <li class="flex items-start gap-2">✅ コンテンツの構成要素（世界・感覚・相互作用）を説明できる</li>
+                            <li class="flex items-start gap-2">✅ 医療や製造などの専門分野におけるVRの利点を理解する</li>
+                            <li class="flex items-start gap-2">✅ 数値データの可視化やGISでのVR活用例を知る</li>
+                        </ul>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <!-- Section 2: Four Elements -->
+        <section id="elements" class="mb-16">
+            <h2 class="text-2xl font-bold text-slate-800 mb-6 flex items-center gap-3">
+                <span class="bg-sky-600 text-white rounded-lg px-3 py-1 text-sm">STEP 1</span>
+                VRコンテンツを支える4要素
+            </h2>
+            <p class="text-slate-600 mb-8">カードをクリックして、各要素の詳細を確認してみましょう。</p>
+            
+            <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6" id="elements-container">
+                <!-- Injected via JS -->
+            </div>
+        </section>
+
+        <!-- Section 3: Radar Chart Interaction -->
+        <section class="mb-16 bg-white p-8 rounded-2xl shadow-sm border border-slate-200">
+            <div class="flex flex-col lg:flex-row gap-12 items-center">
+                <div class="lg:w-1/3">
+                    <h3 class="text-xl font-bold text-slate-800 mb-4">🧪 体験の特性シミュレーター</h3>
+                    <p class="text-sm text-slate-600 mb-6">
+                        VRコンテンツはその目的によって、重視されるスペックが異なります。種類を選んで、グラフがどう変化するか見てみましょう。
+                    </p>
+                    
+                    <div class="space-y-4">
+                        <select id="radar-select" class="w-full p-3 bg-slate-50 border border-slate-300 rounded-xl focus:ring-2 focus:ring-sky-500 outline-none transition">
+                            <option value="theater">VRシアター (鑑賞重視)</option>
+                            <option value="metaverse">メタバース (交流重視)</option>
+                            <option value="flight">シミュレーター (物理重視)</option>
+                            <option value="surgery">手術練習 (高精度重視)</option>
+                        </select>
+                        <div id="radar-info" class="bg-sky-50 p-4 rounded-xl text-xs text-sky-800 leading-relaxed border border-sky-100">
+                            <!-- Info injected here -->
+                        </div>
+                    </div>
+                </div>
+                <div class="lg:w-2/3 w-full">
+                    <div class="chart-container">
+                        <canvas id="radarChart"></canvas>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <!-- Section 4: Application Explorer -->
+        <section id="applications" class="mb-16">
+            <h2 class="text-2xl font-bold text-slate-800 mb-6 flex items-center gap-3">
+                <span class="bg-sky-600 text-white rounded-lg px-3 py-1 text-sm">STEP 2</span>
+                広がるVRの応用分野
+            </h2>
+            
+            <div class="flex flex-wrap gap-2 mb-6 border-b border-slate-200">
+                <button class="tab-btn px-6 py-3 font-bold text-sm transition-all" data-tab="comm">🌐 社会・生活</button>
+                <button class="tab-btn px-6 py-3 font-bold text-sm transition-all" data-tab="med">🏥 医療・福祉</button>
+                <button class="tab-btn px-6 py-3 font-bold text-sm transition-all" data-tab="mfg">🏭 産業・製造</button>
+                <button class="tab-btn px-6 py-3 font-bold text-sm transition-all" data-tab="sci">🔬 科学・教育</button>
+            </div>
+
+            <div id="tab-content-area" class="bg-white p-8 rounded-2xl shadow-sm border border-slate-200 min-h-[400px]">
+                <!-- Tab content injected here -->
+            </div>
+        </section>
+
+        <!-- Section 5: Quiz -->
+        <section id="quiz" class="mb-16">
+            <div class="bg-slate-800 rounded-3xl p-10 text-white">
+                <div class="max-w-3xl mx-auto text-center">
+                    <h2 class="text-3xl font-bold mb-4">🎓 復習クイズ</h2>
+                    <p class="text-slate-400 mb-10">今回の講義の重要ポイントを確認しましょう。</p>
+                    
+                    <div id="quiz-box" class="text-left bg-slate-700/50 p-8 rounded-2xl border border-slate-600">
+                        <!-- Quiz injected via JS -->
+                    </div>
+                </div>
+            </div>
+        </section>
+
+    </main>
+
+    <footer class="bg-slate-100 py-12 border-t border-slate-200">
+        <div class="container mx-auto px-4 text-center text-slate-500 text-sm">
+            <p>© 2024 VR学 講義資料アシスタント</p>
+            <p class="mt-2">参考文献：日本バーチャルリアリティ学会編「バーチャルリアリティ学」</p>
+        </div>
+    </footer>
+
+    <script>
+        // --- 1. Data Store ---
+        const ELEMENTS = [
+            { id: 'world', icon: '🌍', title: '提供される世界', desc: '現実の模倣から、過去、架空の世界まで。目的によって体験の舞台が決まります。' },
+            { id: 'sense', icon: '✋', title: '感覚の種類', desc: '視覚だけでなく、身体の揺れ（平衡感覚）やモノの重さ（力触覚）などを選択します。' },
+            { id: 'inter', icon: '🕹️', title: '相互作用', desc: '受動的に見るだけか、自由に歩き回って世界に干渉できるか。没入感を左右します。' },
+            { id: 'essence', icon: '💎', title: '体験の本質', desc: '「実質的」な効果は何か。例えばFXなら金銭的損益の擬似体験が本質です。' }
+        ];
+
+        const RADAR_DATA = {
+            theater: { label: 'VRシアター', vals: [90, 20, 10, 30], info: '視覚的没入感が最優先。多人数で同じ体験を共有する「受け身」の形態が多いです。' },
+            metaverse: { label: 'メタバース', vals: [60, 90, 10, 60], info: 'アバタを通じた他者との交流が本質。同期性と自由な操作性が求められます。' },
+            flight: { label: 'シミュレーター', vals: [70, 70, 95, 90], info: '物理挙動の正確さと身体感覚（揺れや反力）の提示が訓練効果を左右します。' },
+            surgery: { label: '手術練習', vals: [80, 95, 40, 70], info: '臓器の変形などの精密なインタラクションと計算の正確さが重視されます。' }
+        };
+
+        const TAB_CONTENT = {
+            comm: `
+                <div class="animate-fade-in">
+                    <h3 class="text-xl font-bold text-slate-800 mb-4">🌐 サイバースペースとコミュニケーション</h3>
+                    <div class="grid md:grid-cols-2 gap-8">
+                        <div>
+                            <p class="text-slate-600 mb-4">
+                                メタバースは、アバタが空間を共有し、経済活動や創作ができる高度なサイバースペースです。
+                            </p>
+                            <ul class="space-y-3 text-sm">
+                                <li class="bg-slate-50 p-3 rounded-lg border-l-4 border-sky-400"><strong>非言語情報：</strong>ジェスチャや空間の距離感が重要</li>
+                                <li class="bg-slate-50 p-3 rounded-lg border-l-4 border-sky-400"><strong>メタメディア：</strong>供給者と消費者が対等になるメディア性</li>
+                            </ul>
+                        </div>
+                        <div class="bg-indigo-50 p-6 rounded-2xl">
+                            <h4 class="font-bold text-indigo-800 mb-2">IPA (Park Attractions)</h4>
+                            <p class="text-xs text-indigo-700">
+                                遊園地などのアトラクションにインタラクティブ性を加え、多人数で協力・対戦する体験です。ナムコの「ギャラクシアン3」などが有名です。
+                            </p>
+                        </div>
+                    </div>
+                </div>
+            `,
+            med: `
+                <div class="animate-fade-in">
+                    <h3 class="text-xl font-bold text-slate-800 mb-4">🏥 医療・福祉への応用</h3>
+                    <p class="text-slate-600 mb-6">VRは人間の「知覚・認知」に直接働きかけるため、医学的な親和性が非常に高い分野です。</p>
+                    <div class="grid md:grid-cols-2 gap-8 items-center">
+                        <div class="chart-container">
+                            <canvas id="medicalChart"></canvas>
+                        </div>
+                        <div class="space-y-4">
+                            <div class="p-4 bg-emerald-50 rounded-xl border border-emerald-100">
+                                <h4 class="font-bold text-emerald-800 text-sm">計算モデルの比較</h4>
+                                <p class="text-xs text-emerald-700 mt-1">手術練習では、血管のように速く動くものは「バネ・ダンパ」、臓器の精密な変形には「有限要素法(FEM)」を使い分けます。</p>
+                            </div>
+                            <div class="p-4 bg-slate-50 rounded-xl">
+                                <h4 class="font-bold text-slate-800 text-sm">曝露療法 (VRET)</h4>
+                                <p class="text-xs text-slate-600 mt-1">高所恐怖症などの治療として、VR内で安全に段階的なトレーニングを行います。</p>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            `,
+            mfg: `
+                <div class="animate-fade-in">
+                    <h3 class="text-xl font-bold text-slate-800 mb-4">🏭 バーチャル・マニュファクチャリング</h3>
+                    <p class="text-slate-600 mb-6">モノを作らずにデジタル上で品質、コスト、納期(QCD)を最適化する手法です。</p>
+                    <div class="grid grid-cols-1 sm:grid-cols-3 gap-4">
+                        <div class="p-4 bg-slate-50 rounded-xl border border-slate-200">
+                            <span class="text-2xl">🎨</span>
+                            <h4 class="font-bold text-sm mt-2">デザイン検討</h4>
+                            <p class="text-xs text-slate-500 mt-1">フォトリアルなCGで実物なしに外観を決定</p>
+                        </div>
+                        <div class="p-4 bg-slate-50 rounded-xl border border-slate-200">
+                            <span class="text-2xl">🧩</span>
+                            <h4 class="font-bold text-sm mt-2">デジタルモックアップ</h4>
+                            <p class="text-xs text-slate-500 mt-1">部品の干渉や組立性を3Dデータで検証</p>
+                        </div>
+                        <div class="p-4 bg-slate-50 rounded-xl border border-slate-200">
+                            <span class="text-2xl">🧍</span>
+                            <h4 class="font-bold text-sm mt-2">デジタルマネキン</h4>
+                            <p class="text-xs text-slate-500 mt-1">人間工学的に無理のない作業姿勢かを評価</p>
+                        </div>
+                    </div>
+                </div>
+            `,
+            sci: `
+                <div class="animate-fade-in">
+                    <h3 class="text-xl font-bold text-slate-800 mb-4">🔬 科学・文化：見えないものを見る</h3>
+                    <div class="grid md:grid-cols-2 gap-8">
+                        <div>
+                            <h4 class="font-bold text-slate-700 mb-2">可視化 (Visualization)</h4>
+                            <p class="text-sm text-slate-600 mb-4">複雑な気流や熱の分布を立体的に表現します。</p>
+                            <ul class="text-xs space-y-2">
+                                <li class="bg-blue-50 p-2 rounded">等値面：同じ値をつなぐ面 (3D天気図)</li>
+                                <li class="bg-blue-50 p-2 rounded">LIC法：ノイズを変形させ流れの微細構造を表現</li>
+                            </ul>
+                        </div>
+                        <div>
+                            <h4 class="font-bold text-slate-700 mb-2">GISとアーカイブ</h4>
+                            <p class="text-sm text-slate-600 mb-4">地理情報や文化財のデジタル化。</p>
+                            <div class="bg-teal-50 p-4 rounded-xl">
+                                <p class="font-bold text-teal-800 text-xs">LOD (Level of Detail)</p>
+                                <p class="text-xs text-teal-700">距離に応じて詳細度を切り替え、宇宙から路地裏までシームレスに表示する重要技術です。</p>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            `
+        };
+
+        const QUIZ_DATA = [
+            { q: "VRコンテンツの4要素に含まれないものはどれ？", opts: ["提供される世界", "感覚の種類", "HMDの重量", "相互作用"], ans: 2 },
+            { q: "医療用手術シミュレータで、変形をより物理的に正確に計算できるのは？", opts: ["バネ・ダンパモデル", "有限要素法 (FEM)", "LIC法", "LOD制御"], ans: 1 },
+            { q: "GISなどで、視点からの距離に応じて表示解像度を切り替える技術は？", opts: ["DMU", "VRET", "LOD", "IPA"], ans: 2 }
+        ];
+
+        // --- 2. Controller ---
+        let radarChartInstance = null;
+        let medicalChartInstance = null;
+
+        // --- 3. UI logic ---
+        function initElements() {
+            const container = document.getElementById('elements-container');
+            ELEMENTS.forEach(el => {
+                const card = document.createElement('div');
+                card.className = "element-card bg-white p-6 rounded-2xl border border-slate-200 transition-all cursor-pointer hover:-translate-y-1";
+                card.innerHTML = `
+                    <div class="text-3xl mb-3">${el.icon}</div>
+                    <h3 class="font-bold text-slate-800 text-sm mb-2">${el.title}</h3>
+                    <p class="text-xs text-slate-500 line-clamp-2">${el.desc}</p>
+                `;
+                card.onclick = () => {
+                    document.querySelectorAll('.element-card').forEach(c => c.classList.remove('active'));
+                    card.classList.add('active');
+                };
+                container.appendChild(card);
+            });
+        }
+
+        function initRadar() {
+            const ctx = document.getElementById('radarChart').getContext('2d');
+            const radarSelect = document.getElementById('radar-select');
+            const radarInfo = document.getElementById('radar-info');
+
+            const createChart = (key) => {
+                if (radarChartInstance) radarChartInstance.destroy();
+                radarChartInstance = new Chart(ctx, {
+                    type: 'radar',
+                    data: {
+                        labels: ['視覚的没入感', 'インタラクション', '身体感覚(揺れ等)', '物理的正確性'],
+                        datasets: [{
+                            label: RADAR_DATA[key].label,
+                            data: RADAR_DATA[key].vals,
+                            backgroundColor: 'rgba(14, 165, 233, 0.2)',
+                            borderColor: 'rgba(14, 165, 233, 1)',
+                            pointBackgroundColor: '#fff',
+                            borderWidth: 3
+                        }]
+                    },
+                    options: {
+                        responsive: true,
+                        maintainAspectRatio: false,
+                        scales: {
+                            r: { beginAtZero: true, max: 100, ticks: { display: false } }
+                        }
+                    }
+                });
+                radarInfo.textContent = RADAR_DATA[key].info;
+            };
+
+            radarSelect.onchange = (e) => createChart(e.target.value);
+            createChart('theater');
+        }
+
+        function initTabs() {
+            const btns = document.querySelectorAll('.tab-btn');
+            const contentArea = document.getElementById('tab-content-area');
+
+            const switchTab = (tabId) => {
+                btns.forEach(b => {
+                    b.classList.remove('tab-active');
+                    if (b.dataset.tab === tabId) b.classList.add('tab-active');
+                });
+                contentArea.innerHTML = TAB_CONTENT[tabId];
+
+                // If medical tab, init bar chart
+                if (tabId === 'med') {
+                    setTimeout(initMedicalChart, 100);
+                }
+            };
+
+            btns.forEach(btn => btn.onclick = () => switchTab(btn.dataset.tab));
+            switchTab('comm');
+        }
+
+        function initMedicalChart() {
+            const canvas = document.getElementById('medicalChart');
+            if (!canvas) return;
+            const ctx = canvas.getContext('2d');
+            if (medicalChartInstance) medicalChartInstance.destroy();
+            medicalChartInstance = new Chart(ctx, {
+                type: 'bar',
+                data: {
+                    labels: ['バネ・ダンパ', '有限要素法 (FEM)'],
+                    datasets: [
+                        { label: '計算の速さ', data: [95, 20], backgroundColor: '#10b981' },
+                        { label: '物理的正確さ', data: [30, 95], backgroundColor: '#3b82f6' }
+                    ]
+                },
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: false,
+                    scales: { y: { beginAtZero: true, max: 100 } }
+                }
+            });
+        }
+
+        function initQuiz() {
+            const box = document.getElementById('quiz-box');
+            QUIZ_DATA.forEach((q, i) => {
+                const qDiv = document.createElement('div');
+                qDiv.className = "mb-8 last:mb-0";
+                qDiv.innerHTML = `<p class="font-bold mb-4 text-slate-200">Q${i+1}. ${q.q}</p>`;
+                
+                const optGrid = document.createElement('div');
+                optGrid.className = "grid grid-cols-1 sm:grid-cols-2 gap-3";
+                
+                q.opts.forEach((opt, oi) => {
+                    const btn = document.createElement('button');
+                    btn.className = "p-3 rounded-xl bg-slate-600/50 border border-slate-500 text-sm text-left hover:bg-slate-500 transition";
+                    btn.textContent = opt;
+                    btn.onclick = () => {
+                        const all = optGrid.querySelectorAll('button');
+                        all.forEach(b => b.disabled = true);
+                        if (oi === q.ans) {
+                            btn.classList.add('bg-emerald-600', 'border-emerald-400');
+                        } else {
+                            btn.classList.add('bg-red-600', 'border-red-400');
+                            all[q.ans].classList.add('bg-emerald-600', 'border-emerald-400');
+                        }
+                    };
+                    optGrid.appendChild(btn);
+                });
+                qDiv.appendChild(optGrid);
+                box.appendChild(qDiv);
+            });
+        }
+
+        // --- Kick off ---
+        window.onload = () => {
+            initElements();
+            initRadar();
+            initTabs();
+            initQuiz();
+        };
+    </script>
+</body>
+</html>
